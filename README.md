@@ -3,7 +3,7 @@ Sistema de Gestión Hotel de Mascotas PAW RESORT
 Este proyecto es una aplicación web integral para la administración de un hotel de mascotas. Permite gestionar reservaciones, clientes, expedientes médicos, bitácoras operativas (alimentación, paseos, limpieza) y administración de personal.
 
 ------------------------------------------
-CONTENIDO DEL ARCHIVO sistema.tgz
+CONTENIDO 
 
 El paquete comprimido contiene la siguiente estructura de directorios y archivos fuente:
 
