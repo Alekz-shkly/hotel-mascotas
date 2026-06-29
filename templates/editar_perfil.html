@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Mi Perfil</title>
+    <style>
+        body { font-family: sans-serif; background-color: #f4f6f9; padding: 20px; }
+        .card { max-width: 700px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; }
+        .row { display: flex; gap: 15px; } .col { flex: 1; }
+        label { display: block; margin-top: 10px; font-weight: bold; color: #555; font-size: 0.9em; }
+        input, select { width: 100%; padding: 8px; margin-top: 5px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; background-color: #28a745; color: white; border: none; border-radius: 5px; margin-top: 20px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>👤 Editar Mis Datos</h2>
+        
+        {% with messages = get_flashed_messages() %}{% if messages %}<div style="background:#d4edda;padding:10px;margin-bottom:10px;">{{ messages[0] }}</div>{% endif %}{% endwith %}
+
+        <form method="POST" enctype="multipart/form-data">
+            <h3>Personales</h3>
+            <div class="row">
+                <div class="col"><label>Nombre:</label><input type="text" name="nombre" value="{{ datos['nombre_dueno'] }}" required></div>
+                <div class="col"><label>Apellidos:</label><input type="text" name="apellido1" value="{{ datos['apellido1_dueno'] }}" required></div>
+            </div>
+            <div class="row">
+                <div class="col"><label>Email:</label><input type="email" name="email" value="{{ datos['correo_dueno'] }}" required></div>
+                <div class="col"><label>Teléfono:</label><input type="tel" name="telefono" value="{{ datos['num_telefono'] }}" required></div>
+            </div>
+            
+            <label>Cambiar Foto:</label>
+            <input type="file" name="foto_perfil">
+
+            <h3>Dirección</h3>
+            <div class="row">
+                <div class="col"><label>CP (Al cambiar se busca):</label><input type="text" id="cp_input" name="cp" value="{{ datos['codigo_postal_asentamiento'] }}" onchange="buscarCP()"></div>
+                <div class="col"><label>Colonia:</label>
+                    <select name="id_asentamiento" id="asentamiento_select">
+                        <option value="{{ datos['asentamientoid_asentamiento'] }}" selected>{{ datos['nombre_asentamiento'] }}</option>
+                    </select>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col"><label>Estado:</label><input type="text" id="estado" value="{{ datos['entidad_federativa'] }}" readonly style="background:#eee;"></div>
+                <div class="col"><label>Municipio:</label><input type="text" id="municipio" value="{{ datos['municipio'] }}" readonly style="background:#eee;"></div>
+            </div>
+            <label>Calle y Números:</label>
+            <div class="row">
+                <div class="col" style="flex:2;"><input type="text" name="calle" value="{{ datos['calle_direccion'] }}"></div>
+                <div class="col"><input type="text" name="num_ext" value="{{ datos['num_ext_direccion'] }}"></div>
+            </div>
+            <label>Referencias:</label><input type="text" name="referencias" value="{{ datos['referencias_direccion'] }}">
+
+            <h3>Contacto Emergencia</h3>
+            <div class="row">
+                <div class="col"><input type="text" name="em_nombre" value="{{ datos['nombre_contemer'] }}" placeholder="Nombre"></div>
+                <div class="col"><input type="text" name="em_apellido" value="{{ datos['apellido_contemer'] }}" placeholder="Apellido"></div>
+            </div>
+            <div class="row">
+                <div class="col"><input type="tel" name="em_telefono" value="{{ datos['telefono_contemer'] }}" placeholder="Teléfono"></div>
+                <div class="col"><input type="text" name="em_parentesco" value="{{ datos['parentesco_contemer'] }}" placeholder="Parentesco"></div>
+            </div>
+
+            <button type="submit">Guardar Cambios</button>
+        </form>
+        <a href="/cliente/inicio" style="display:block; text-align:center; margin-top:15px;">Cancelar</a>
+    </div>
+
+    <script>
+        function buscarCP() {
+            var cp = document.getElementById("cp_input").value;
+            if(cp.length === 5) {
+                fetch('/api/buscar_cp/' + cp).then(r => r.json()).then(data => {
+                    var s = document.getElementById("asentamiento_select"); s.innerHTML = "";
+                    if (data.length > 0) {
+                        document.getElementById("estado").value = data[0].estado;
+                        document.getElementById("municipio").value = data[0].municipio;
+                        data.forEach(i => { var o = document.createElement("option"); o.value = i.id; o.text = i.asentamiento; s.add(o); });
+                    }
+                });
+            }
+        }
+    </script>
+</body>
+</html>

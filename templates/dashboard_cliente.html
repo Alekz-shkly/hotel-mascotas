@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Mi Panel | Veterinaria</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f4f6f9; padding: 20px; }
+        .header { background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); display: flex; align-items: center; justify-content: space-between; margin-bottom: 30px; }
+        .user-info { display: flex; align-items: center; gap: 20px; }
+        .user-img { width: 70px; height: 70px; border-radius: 50%; object-fit: cover; border: 3px solid #007bff; }
+        .btn-logout { background-color: #dc3545; color: white; padding: 10px 20px; text-decoration: none; border-radius: 8px; font-weight: bold; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; }
+        .card { background: white; padding: 30px; border-radius: 15px; text-align: center; text-decoration: none; color: #333; box-shadow: 0 4px 6px rgba(0,0,0,0.05); transition: transform 0.2s; border: 1px solid #eee; display: block; }
+        .card:hover { transform: translateY(-5px); border-color: #007bff; }
+        .icon { font-size: 3em; margin-bottom: 10px; display: block; }
+        .title { font-size: 1.2em; font-weight: bold; color: #007bff; display: block; }
+        .desc { font-size: 0.9em; color: #666; margin-top: 5px; display: block; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="user-info">
+            <img src="/{{ foto }}" class="user-img" onerror="this.src='https://via.placeholder.com/150'">
+            <div>
+                <h2 style="margin:0;">Hola, {{ dueno.nombre_dueno }}</h2>
+                <span style="color:#666;">Panel de Cliente</span>
+            </div>
+        </div>
+        <a href="/logout" class="btn-logout">Salir</a>
+    </div>
+
+    <div class="grid">
+        <a href="/mis_mascotas" class="card">
+            <span class="icon">🐶</span>
+            <span class="title">Mis Mascotas</span>
+            <span class="desc">Ver lista y editar datos</span>
+        </a>
+        <a href="/registrar_mascota" class="card">
+            <span class="icon">➕</span>
+            <span class="title">Nueva Mascota</span>
+            <span class="desc">Registrar un nuevo integrante</span>
+        </a>
+        <a href="/mis_reservas" class="card">
+            <span class="icon">📅</span>
+            <span class="title">Mis Reservas</span>
+            <span class="desc">Historial y cancelaciones</span>
+        </a>
+        <a href="/nueva_reservacion" class="card">
+            <span class="icon">🏨</span>
+            <span class="title">Nueva Reserva</span>
+            <span class="desc">Agendar estancia</span>
+        </a>
+        <a href="/editar_perfil" class="card">
+            <span class="icon">👤</span>
+            <span class="title">Mi Perfil</span>
+            <span class="desc">Editar mis datos personales</span>
+        </a>
+    </div>
+</body>
+</html>

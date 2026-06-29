@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Agenda de Servicios</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f4f6f9; padding: 20px; }
+        
+        /* HEADER */
+        .header { 
+            margin-bottom: 20px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .btn-back { text-decoration: none; color: #555; font-weight: bold; display: flex; align-items: center; gap: 5px; }
+        
+        /* CONTROLES DE FECHA */
+        .date-controls { display: flex; align-items: center; gap: 10px; background: #eef2f7; padding: 5px 15px; border-radius: 20px; }
+        .nav-btn { background: none; border: none; cursor: pointer; color: #007bff; font-size: 1.2em; padding: 0 10px; transition: 0.2s; }
+        .nav-btn:hover { color: #0056b3; transform: scale(1.1); }
+        .date-input { border: none; background: transparent; font-size: 1.1em; color: #333; font-weight: bold; text-align: center; width: 140px; outline: none; }
+
+        /* TABS */
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+        .tab-btn { 
+            padding: 10px 20px; cursor: pointer; border: none; background: white; 
+            font-size: 1em; color: #666; font-weight: bold; border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05); transition: 0.3s;
+        }
+        .tab-btn:hover { background: #e9ecef; }
+        .tab-btn.active { background: #007bff; color: white; box-shadow: 0 4px 6px rgba(0,123,255,0.3); }
+        
+        /* LAYOUT PRINCIPAL */
+        .tab-content { display: none; grid-template-columns: 320px 1fr; gap: 20px; height: 75vh; }
+        .tab-content.active { display: grid; }
+        
+        /* COLUMNA IZQUIERDA */
+        .left-col { overflow-y: auto; padding-right: 10px; }
+        .empty-state { text-align: center; color: #aaa; margin-top: 40px; }
+        
+        .service-card { 
+            background: white; padding: 15px; border-radius: 8px; 
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05); 
+            border-left: 5px solid #ffc107; 
+            margin-bottom: 15px; 
+            transition: all 0.3s ease;
+        }
+        
+        .info h4 { margin: 0 0 5px 0; color: #333; font-size: 1em; }
+        .info p { margin: 2px 0; font-size: 0.85em; color: #666; }
+        
+        .actions { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+        .row-action { display: flex; gap: 5px; align-items: center; }
+        .actions select, .time-input-card { 
+            flex: 1; padding: 8px; border-radius: 4px; border: 1px solid #ddd; font-size: 0.9em; 
+        }
+        
+        .btn-assign { 
+            background-color: #28a745; color: white; border: none; padding: 8px; 
+            border-radius: 4px; cursor: pointer; font-size: 0.9em; width: 100%; margin-top: 5px; 
+            display: flex; justify-content: center; align-items: center; gap: 5px;
+        }
+        .btn-assign:hover { background-color: #218838; }
+        
+        /* COLUMNA DERECHA: CALENDARIO */
+        .right-col { background: white; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); display: flex; flex-direction: column; overflow: hidden; }
+        .calendar-controls { padding: 15px; border-bottom: 1px solid #eee; display: flex; align-items: center; justify-content: space-between; background: #fcfcfc; }
+        
+        .calendar-wrapper { flex: 1; overflow: auto; position: relative; }
+        .calendar-table { width: 100%; border-collapse: collapse; min-width: 800px; }
+        
+        .calendar-table th { 
+            background: #f8f9fa; padding: 12px; border-bottom: 1px solid #ddd; border-right: 1px solid #eee; 
+            position: sticky; top: 0; z-index: 10; text-align: center; color: #555; 
+        }
+        .calendar-table th.today { background-color: #e3f2fd; color: #007bff; }
+        
+        .calendar-table td { border-bottom: 1px solid #f0f0f0; border-right: 1px solid #f0f0f0; height: 60px; vertical-align: top; padding: 2px; }
+        .calendar-table td.time-col { background: #fafafa; width: 70px; text-align: center; font-size: 0.8em; color: #888; font-weight: bold; vertical-align: middle; }
+        
+        /* CHIP DE TAREA */
+        .task-chip { 
+            background-color: #007bff; color: white; padding: 4px 8px; font-size: 0.8em; 
+            border-radius: 4px; margin-bottom: 3px; cursor: pointer; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2); 
+            overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+            transition: transform 0.2s;
+        }
+        .task-chip:hover { transform: scale(1.05); z-index: 5; background-color: #0056b3; }
+
+        /* MODAL */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; display: flex; justify-content: center; align-items: center; }
+        .modal-content { background: white; padding: 20px; border-radius: 8px; width: 400px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        .close-btn { background: none; border: none; font-size: 1.5em; cursor: pointer; color: #888; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; color: #555; }
+        .form-group input, .form-group select { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        .form-row { display: flex; gap: 10px; }
+        .btn-save { width: 100%; background: #007bff; color: white; padding: 10px; border: none; border-radius: 5px; cursor: pointer; font-size: 1em; font-weight: bold; }
+        .btn-save:hover { background: #0056b3; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div>
+            <a href="{{ url_for('dashboard_empleado') }}" class="btn-back">
+                <i class="fas fa-arrow-left"></i> Dashboard
+            </a>
+        </div>
+        <h2 style="margin:0; color:#333;">📅 Agenda Operativa</h2>
+        <div class="date-controls">
+            <button class="nav-btn" onclick="moverSemana(-1)" title="Semana Anterior">
+                <i class="fas fa-chevron-left"></i>
+            </button>
+            <input type="date" id="filtro_fecha" class="date-input" value="{{ fecha_actual }}" onchange="cambiarFecha(this.value)">
+            <button class="nav-btn" onclick="moverSemana(1)" title="Semana Siguiente">
+                <i class="fas fa-chevron-right"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="tabs">
+        {% for id_area, data in agenda.items() %}
+            <button class="tab-btn {{ 'active' if loop.first else '' }}" onclick="openTab(event, 'area_{{ id_area }}')">
+                {{ data.nombre }}
+            </button>
+        {% endfor %}
+    </div>
+
+    {% for id_area, data in agenda.items() %}
+    <div id="area_{{ id_area }}" class="tab-content {{ 'active' if loop.first else '' }}">
+        
+        <div class="left-col">
+            <h4 style="margin-top:0; color:#555; border-bottom:2px solid #ffc107; padding-bottom:5px; display:inline-block;">
+                <i class="fas fa-clipboard-list"></i> Por Asignar ({{ fecha_actual }})
+            </h4>
+            
+            <div id="lista_pendientes_{{ id_area }}">
+                {% set hay_pendientes = false %}
+                {% if data.servicios %}
+                    {% for s in data.servicios %}
+                        {% if not s.id_asignado %}
+                            {% set hay_pendientes = true %}
+                            <div class="service-card" id="card_{{ s.id_orden }}">
+                                <div class="info">
+                                    <h4>{{ s.nombre_servicio }}</h4>
+                                    <p><i class="fas fa-paw"></i> {{ s.nombremasc }}</p>
+                                    <p><i class="fas fa-user"></i> {{ s.cliente }}</p>
+                                </div>
+                                <div class="actions">
+                                    <div class="row-action">
+                                        <i class="far fa-clock" style="color:#666;"></i>
+                                        <input type="time" id="time_select_{{ s.id_orden }}" class="time-input-card" 
+                                            value="{{ s.fecha_hora_programada.strftime('%H:%M') if s.fecha_hora_programada else '' }}">
+                                    </div>
+                                    <div class="row-action">
+                                        <i class="fas fa-user-md" style="color:#666;"></i>
+                                        <select id="emp_select_{{ s.id_orden }}">
+                                            <option value="">Seleccionar Staff...</option>
+                                            {% for emp in data.empleados %}
+                                                <option value="{{ emp.id_empleado }}">{{ emp.nombre_empleado }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <button class="btn-assign" onclick="asignar('{{ s.id_orden }}', '{{ id_area }}')">
+                                        <i class="fas fa-check"></i> Asignar
+                                    </button>
+                                </div>
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                {% endif %}
+
+                {% if not hay_pendientes %}
+                    <div class="empty-state">
+                        <i class="fas fa-check-circle" style="font-size: 3em; margin-bottom: 10px;"></i>
+                        <p>¡Todo al día! No hay servicios pendientes por asignar hoy.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="right-col">
+            <div class="calendar-controls">
+                <h3 style="margin:0;"><i class="far fa-calendar-alt"></i> Disponibilidad</h3>
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <label style="font-size:0.9em; color:#666;">Ver agenda de:</label>
+                    <select id="calendar_selector_{{ id_area }}" onchange="cargarCalendario(this.value, 'grid_{{ id_area }}')" 
+                            style="padding:8px; border-radius:5px; border:1px solid #ccc;">
+                        <option value="">-- Seleccionar --</option>
+                        {% for emp in data.empleados %}
+                            <option value="{{ emp.id_empleado }}">{{ emp.nombre_empleado }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="calendar-wrapper">
+                <table class="calendar-table" id="grid_{{ id_area }}">
+                    <thead>
+                        <tr id="header_row_{{ id_area }}">
+                            <th class="time-col">Hora</th>
+                        </tr>
+                    </thead>
+                    <tbody id="body_{{ id_area }}">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+    {% endfor %}
+
+    <div id="modalEdicion" class="modal-overlay" style="display:none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>✏️ Editar Servicio</h3>
+                <button onclick="cerrarModal()" class="close-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="edit_id_orden">
+                <input type="hidden" id="edit_area_id_hidden">
+                
+                <div class="form-group">
+                    <label>Servicio:</label>
+                    <input type="text" id="edit_nombre_servicio" disabled style="background:#eee;">
+                </div>
+    
+                <div class="form-group">
+                    <label>Empleado Responsable:</label>
+                    <select id="edit_empleado">
+                    </select>
+                </div>
+    
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Fecha:</label>
+                        <input type="date" id="edit_fecha">
+                    </div>
+                    <div class="form-group">
+                        <label>Hora:</label>
+                        <input type="time" id="edit_hora">
+                    </div>
+                </div>
+                
+                <button onclick="guardarEdicion()" class="btn-save">Guardar Cambios</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Variables Globales ---
+        let fechaActualStr = "{{ fecha_actual }}"; 
+        let fechaSeleccionada = new Date(fechaActualStr + "T00:00:00"); 
+        const diasSemana = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+        
+        let diaSemana = fechaSeleccionada.getDay(); 
+        let diff = fechaSeleccionada.getDate() - diaSemana + (diaSemana == 0 ? -6 : 1); 
+        let lunesSemana = new Date(fechaSeleccionada);
+        lunesSemana.setDate(diff);
+
+        // --- Navegación ---
+        function cambiarFecha(nuevaFecha) {
+            window.location.href = "{{ url_for('empleado_agenda') }}?fecha=" + nuevaFecha;
+        }
+
+        function moverSemana(semanas) {
+            fechaSeleccionada.setDate(fechaSeleccionada.getDate() + (semanas * 7));
+            let nuevaFechaStr = fechaSeleccionada.toISOString().split('T')[0];
+            cambiarFecha(nuevaFechaStr);
+        }
+
+        // --- Pestañas y Grilla ---
+        function openTab(evt, areaId) {
+            let tabcontent = document.getElementsByClassName("tab-content");
+            for (let i = 0; i < tabcontent.length; i++) {
+                tabcontent[i].style.display = "none";
+                tabcontent[i].classList.remove("active");
+            }
+            let tablinks = document.getElementsByClassName("tab-btn");
+            for (let i = 0; i < tablinks.length; i++) {
+                tablinks[i].classList.remove("active");
+            }
+            document.getElementById(areaId).style.display = "grid";
+            evt.currentTarget.classList.add("active");
+            
+            let areaNum = areaId.split('_')[1];
+            inicializarGrid(areaNum);
+        }
+
+        function inicializarGrid(areaId) {
+            let headerRow = document.getElementById('header_row_' + areaId);
+            let body = document.getElementById('body_' + areaId);
+            
+            if (headerRow.children.length > 1) return; 
+
+            let tempDate = new Date(lunesSemana);
+
+            for(let i=0; i<7; i++) {
+                let th = document.createElement('th');
+                let isoDate = tempDate.toISOString().split('T')[0];
+                th.innerText = `${diasSemana[tempDate.getDay()]} ${tempDate.getDate()}`;
+                th.dataset.date = isoDate;
+                if(isoDate === fechaActualStr) { th.classList.add('today'); }
+                headerRow.appendChild(th);
+                tempDate.setDate(tempDate.getDate() + 1);
+            }
+
+            for(let h=8; h<=20; h++) {
+                let tr = document.createElement('tr');
+                let tdTime = document.createElement('td');
+                tdTime.className = 'time-col';
+                tdTime.innerText = `${h}:00`;
+                tr.appendChild(tdTime);
+                for(let d=0; d<7; d++) {
+                    let td = document.createElement('td');
+                    let colDate = headerRow.children[d+1].dataset.date;
+                    td.id = `cell_${areaId}_${colDate}_${h}`;
+                    tr.appendChild(td);
+                }
+                body.appendChild(tr);
+            }
+        }
+
+        function cargarCalendario(idEmpleado, gridId) {
+            let areaId = gridId.split('_')[1];
+            let celdas = document.querySelectorAll(`#body_${areaId} td:not(.time-col)`);
+            celdas.forEach(c => c.innerHTML = '');
+
+            if(!idEmpleado) return;
+
+            fetch('/api/agenda_empleado/' + idEmpleado)
+            .then(r => r.json())
+            .then(tareas => {
+                tareas.forEach(t => {
+                    let fecha = t.fecha_iso.split('T')[0];
+                    let hora = parseInt(t.fecha_iso.split('T')[1].split(':')[0]); 
+                    let celda = document.getElementById(`cell_${areaId}_${fecha}_${hora}`);
+                    
+                    if (celda) {
+                        let div = document.createElement('div');
+                        div.className = 'task-chip';
+                        div.dataset.json = JSON.stringify(t);
+                        div.onclick = function() { abrirModalEdicion(this.dataset.json, areaId); };
+                        div.innerHTML = `<i class="fas fa-check-circle"></i> ${t.hora_fmt} ${t.mascota}`;
+                        celda.appendChild(div);
+                    }
+                });
+            });
+        }
+
+        // --- Asignación ---
+        function asignar(idOrden, idArea) {
+            let idEmpleado = document.getElementById('emp_select_' + idOrden).value;
+            let hora = document.getElementById('time_select_' + idOrden).value;
+            
+            if(!idEmpleado) { alert("⚠️ Selecciona un empleado."); return; }
+            if(!hora) { alert("⚠️ Define la hora."); return; }
+
+            let btn = document.querySelector(`#card_${idOrden} .btn-assign`);
+            let textoOriginal = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Guardando...';
+            btn.disabled = true;
+
+            fetch('/api/asignar_servicio', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ id_orden: idOrden, id_empleado: idEmpleado, hora: hora })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if(data.success) {
+                    let card = document.getElementById('card_' + idOrden);
+                    card.style.transform = "translateX(100%)";
+                    card.style.opacity = "0";
+                    setTimeout(() => {
+                        card.remove(); 
+                        let lista = document.getElementById('lista_pendientes_' + idArea);
+                        if(lista.querySelectorAll('.service-card').length === 0) {
+                            lista.innerHTML = `
+                                <div class="empty-state">
+                                    <i class="fas fa-check-circle" style="font-size: 3em; margin-bottom: 10px;"></i>
+                                    <p>¡Todo al día! No hay servicios pendientes por asignar hoy.</p>
+                                </div>`;
+                        }
+                    }, 300);
+
+                    let selector = document.getElementById('calendar_selector_' + idArea);
+                    if(selector.value == idEmpleado) {
+                        cargarCalendario(idEmpleado, 'grid_' + idArea);
+                    } else {
+                        selector.value = idEmpleado;
+                        cargarCalendario(idEmpleado, 'grid_' + idArea);
+                    }
+                    
+                } else {
+                    alert("Error: " + data.error);
+                    btn.innerHTML = textoOriginal;
+                    btn.disabled = false;
+                }
+            })
+            .catch(err => {
+                alert("Error de conexión");
+                btn.innerHTML = textoOriginal;
+                btn.disabled = false;
+            });
+        }
+
+        // --- Edición (Modal) ---
+        function obtenerEmpleadosDelArea(areaId) {
+            let selectorCal = document.getElementById('calendar_selector_' + areaId);
+            return Array.from(selectorCal.options).filter(opt => opt.value !== "");
+        }
+
+        function abrirModalEdicion(jsonDatos, areaId) {
+            let data = JSON.parse(jsonDatos);
+            
+            document.getElementById('edit_id_orden').value = data.id_orden; 
+            document.getElementById('edit_area_id_hidden').value = areaId;
+            document.getElementById('edit_nombre_servicio').value = (data.servicio || 'Servicio') + " - " + (data.mascota || '');
+            
+            let fecha = data.fecha_iso.split('T')[0];
+            let horaFull = data.fecha_iso.split('T')[1]; 
+            let hora = horaFull.substring(0, 5); 
+            
+            document.getElementById('edit_fecha').value = fecha;
+            document.getElementById('edit_hora').value = hora;
+
+            let selectEmp = document.getElementById('edit_empleado');
+            selectEmp.innerHTML = '';
+            let empleados = obtenerEmpleadosDelArea(areaId);
+            
+            empleados.forEach(opt => {
+                let newOpt = document.createElement('option');
+                newOpt.value = opt.value;
+                newOpt.text = opt.text;
+                if(opt.value == data.id_empleado) newOpt.selected = true; 
+                selectEmp.appendChild(newOpt);
+            });
+
+            document.getElementById('modalEdicion').style.display = 'flex';
+        }
+
+        function cerrarModal() {
+            document.getElementById('modalEdicion').style.display = 'none';
+        }
+
+        function guardarEdicion() {
+            let idOrden = document.getElementById('edit_id_orden').value;
+            let idEmpleado = document.getElementById('edit_empleado').value;
+            let fecha = document.getElementById('edit_fecha').value;
+            let hora = document.getElementById('edit_hora').value;
+            
+            if(!fecha || !hora) { alert("Fecha y hora son obligatorias"); return; }
+            
+            let btn = document.querySelector('.btn-save');
+            let txtOrig = btn.innerText;
+            btn.innerText = "Guardando...";
+            btn.disabled = true;
+
+            fetch('/api/editar_servicio', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ 
+                    id_orden: idOrden, 
+                    id_empleado: idEmpleado, 
+                    fecha: fecha, 
+                    hora: hora 
+                })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if(data.success) {
+                    cerrarModal();
+                    alert("✅ Modificado correctamente");
+                    window.location.reload(); 
+                } else {
+                    alert("Error: " + data.error);
+                    btn.innerText = txtOrig;
+                    btn.disabled = false;
+                }
+            })
+            .catch(e => {
+                alert("Error de red");
+                btn.innerText = txtOrig;
+                btn.disabled = false;
+            });
+        }
+
+        document.addEventListener("DOMContentLoaded", function() {
+            let primerTab = document.querySelector('.tab-btn.active');
+            if(primerTab) primerTab.click();
+        });
+
+    </script>
+
+</body>
+</html>

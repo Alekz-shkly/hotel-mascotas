@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestión de Personal</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f4f6f9; padding: 20px; }
+        
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .btn-back { text-decoration: none; color: #555; font-weight: bold; display: flex; align-items: center; gap: 5px; }
+        
+        /* FILTROS */
+        .filter-bar { 
+            background: white; padding: 15px; border-radius: 8px; margin-bottom: 20px; 
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05); display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+        }
+        .filter-input, .filter-select { padding: 8px; border: 1px solid #ddd; border-radius: 4px; min-width: 150px; }
+        .btn-filter { background: #6c757d; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; }
+        .btn-filter:hover { background: #5a6268; }
+        
+        /* TABLA */
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); overflow-x: auto; }
+        .table-custom { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        .table-custom th { background: #f8f9fa; padding: 12px; text-align: left; border-bottom: 2px solid #eee; color: #555; }
+        .table-custom td { padding: 12px; border-bottom: 1px solid #eee; color: #444; vertical-align: middle; }
+        
+        .badge { padding: 4px 8px; border-radius: 12px; font-size: 0.8em; font-weight: bold; }
+        .badge-active { background: #d4edda; color: #155724; }
+        .badge-inactive { background: #f8d7da; color: #721c24; }
+
+        .btn-action { border: none; background: none; cursor: pointer; font-size: 1.1em; color: #007bff; }
+        .btn-new { background-color: #28a745; color: white; padding: 10px 20px; border-radius: 5px; text-decoration: none; border: none; cursor: pointer; font-weight: bold; }
+
+        /* PAGINACIÓN */
+        .pagination { display: flex; justify-content: center; gap: 10px; margin-top: 20px; }
+        .page-link { padding: 8px 12px; background: white; border: 1px solid #ddd; text-decoration: none; color: #333; border-radius: 4px; }
+        .page-link.active { background: #007bff; color: white; border-color: #007bff; }
+        .page-link:hover:not(.active) { background: #f1f1f1; }
+
+        /* MODAL */
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); }
+        .modal-content { background-color: white; margin: 5% auto; padding: 25px; border-radius: 8px; width: 500px; max-width: 90%; position: relative; }
+        .close { position: absolute; top: 15px; right: 20px; font-size: 24px; cursor: pointer; color: #aaa; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; color: #555; }
+        .form-control { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        .row-group { display: flex; gap: 10px; }
+        .row-group .form-group { flex: 1; }
+        .btn-submit { width: 100%; background: #007bff; color: white; padding: 10px; border: none; border-radius: 4px; cursor: pointer; font-size: 1em; margin-top: 10px; }
+        .disabled-view { opacity: 0.7; pointer-events: none; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div>
+            <a href="{{ url_for('dashboard_empleado') }}" class="btn-back">
+                <i class="fas fa-arrow-left"></i> Volver al Dashboard
+            </a>
+            <h2 style="margin: 10px 0 0 0; color:#333;">👥 Gestión de Personal</h2>
+        </div>
+        {% if es_admin %}
+            <button onclick="abrirModal('crear')" class="btn-new">
+                <i class="fas fa-user-plus"></i> Nuevo Empleado
+            </button>
+        {% endif %}
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div style="padding: 10px; margin-bottom: 20px; border-radius: 5px; 
+                            background: {{ '#d4edda' if category == 'success' else '#d1ecf1' }}; 
+                            color: {{ '#155724' if category == 'success' else '#0c5460' }};">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <form method="GET" class="filter-bar">
+        <input type="text" name="q" placeholder="Buscar nombre o email..." class="filter-input" value="{{ current_search }}">
+        
+        <select name="rol" class="filter-select">
+            <option value="">-- Todos los Roles --</option>
+            {% for r in roles %}
+                <option value="{{ r.id_rol }}" {{ 'selected' if current_rol|int == r.id_rol else '' }}>
+                    {{ r.nombre_rol }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <select name="sucursal" class="filter-select">
+            <option value="">-- Todas las Sucursales --</option>
+            {% for s in sucursales %}
+                <option value="{{ s.id_sucursal }}" {{ 'selected' if current_sucursal|int == s.id_sucursal else '' }}>
+                    {{ s.nombre_sucursal }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <button type="submit" class="btn-filter"><i class="fas fa-search"></i> Filtrar</button>
+        <a href="{{ url_for('gestion_personal') }}" style="color:#666; font-size:0.9em; text-decoration:none; padding-top:5px;">Limpiar</a>
+    </form>
+
+    <div class="card">
+        <table class="table-custom">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Puesto</th>
+                    <th>Sucursal</th>
+                    <th>Horario</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for e in empleados %}
+                <tr>
+                    <td>#{{ e.id_empleado }}</td>
+                    <td>
+                        <strong>{{ e.nombre_empleado }}</strong><br>
+                        <small style="color:#888;">{{ e.correo_usuario }}</small>
+                    </td>
+                    <td>{{ e.nombre_rol }}</td>
+                    <td>{{ e.nombre_sucursal }}</td>
+                    <td>{{ e.hora_entrada }} - {{ e.hora_salida }}</td>
+                    <td>
+                        <span class="badge {{ 'badge-active' if e.activo else 'badge-inactive' }}">
+                            {{ 'Activo' if e.activo else 'Inactivo' }}
+                        </span>
+                    </td>
+                    <td>
+                        <button class="btn-action" onclick='abrirModal("editar", {{ e|tojson }})'>
+                            <i class="fas {{ 'fa-edit' if es_admin else 'fa-eye' }}"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="7" style="text-align:center; padding:20px; color:#888;">No se encontraron empleados con estos filtros.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        {% if total_pages > 1 %}
+        <div class="pagination">
+            {% if page > 1 %}
+                <a href="{{ url_for('gestion_personal', page=page-1, q=current_search, rol=current_rol, sucursal=current_sucursal) }}" class="page-link">« Anterior</a>
+            {% endif %}
+            
+            <span class="page-link active">{{ page }} / {{ total_pages }}</span>
+            
+            {% if page < total_pages %}
+                <a href="{{ url_for('gestion_personal', page=page+1, q=current_search, rol=current_rol, sucursal=current_sucursal) }}" class="page-link">Siguiente »</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+    <div id="modalEmpleado" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="cerrarModal()">&times;</span>
+            <h3 id="modalTitle" style="margin-top:0;">Nuevo Empleado</h3>
+            
+            <form method="POST" id="formEmpleado">
+                <input type="hidden" name="accion" id="accion">
+                <input type="hidden" name="id_empleado" id="id_empleado">
+                <input type="hidden" name="id_usuario" id="id_usuario">
+
+                <div id="formFields">
+                    <div class="form-group">
+                        <label>Nombre Completo:</label>
+                        <input type="text" name="nombre" id="nombre" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Correo Electrónico (Login):</label>
+                        <input type="email" name="email" id="email" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label id="lblPassword">Contraseña:</label>
+                        <input type="password" name="password" id="password" class="form-control">
+                        <small id="helpPassword" style="color:#888; display:none;">Dejar en blanco para mantener la actual.</small>
+                    </div>
+                    <div class="row-group">
+                        <div class="form-group">
+                            <label>Puesto / Rol:</label>
+                            <select name="rol" id="rol" class="form-control" required>
+                                {% for r in roles %}
+                                    <option value="{{ r.id_rol }}">{{ r.nombre_rol }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Sucursal:</label>
+                            <select name="sucursal" id="sucursal" class="form-control" required>
+                                {% for s in sucursales %}
+                                    <option value="{{ s.id_sucursal }}">{{ s.nombre_sucursal }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row-group">
+                        <div class="form-group">
+                            <label>Hora Entrada:</label>
+                            <input type="time" name="entrada" id="entrada" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Hora Salida:</label>
+                            <input type="time" name="salida" id="salida" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+                            <input type="checkbox" name="activo" id="activo" checked>
+                            Usuario Activo (Puede iniciar sesión)
+                        </label>
+                    </div>
+                </div>
+
+                {% if es_admin %}
+                    <button type="submit" class="btn-submit" id="btnGuardar">Guardar Cambios</button>
+                {% else %}
+                    <div style="text-align:center; color:#dc3545; margin-top:15px; font-weight:bold;">
+                        <i class="fas fa-lock"></i> Solo lectura
+                    </div>
+                {% endif %}
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const esAdmin = {{ 'true' if es_admin else 'false' }};
+
+        function abrirModal(modo, data = null) {
+            const modal = document.getElementById('modalEmpleado');
+            const form = document.getElementById('formEmpleado');
+            const fields = document.getElementById('formFields');
+            const btn = document.getElementById('btnGuardar');
+            
+            modal.style.display = 'block';
+            form.reset();
+            
+            if (!esAdmin) {
+                fields.classList.add('disabled-view');
+                document.getElementById('modalTitle').innerText = "Detalles del Empleado";
+                if(btn) btn.style.display = 'none';
+            } else {
+                fields.classList.remove('disabled-view');
+                if(btn) btn.style.display = 'block';
+            }
+
+            if (modo === 'crear') {
+                document.getElementById('accion').value = 'crear';
+                document.getElementById('modalTitle').innerText = "Nuevo Empleado";
+                document.getElementById('password').required = true;
+                document.getElementById('helpPassword').style.display = 'none';
+                document.getElementById('activo').checked = true;
+            } 
+            else if (modo === 'editar') {
+                document.getElementById('accion').value = 'editar';
+                document.getElementById('modalTitle').innerText = esAdmin ? "Editar Empleado" : "Detalles del Empleado";
+                
+                document.getElementById('id_empleado').value = data.id_empleado;
+                document.getElementById('id_usuario').value = data.id_usuario_sistema;
+                document.getElementById('nombre').value = data.nombre_empleado;
+                document.getElementById('email').value = data.correo_usuario;
+                document.getElementById('rol').value = data.id_rol;
+                document.getElementById('sucursal').value = data.id_sucursal;
+                
+                document.getElementById('entrada').value = data.hora_entrada;
+                document.getElementById('salida').value = data.hora_salida;
+                
+                document.getElementById('activo').checked = data.activo;
+                document.getElementById('password').required = false;
+                document.getElementById('helpPassword').style.display = 'block';
+            }
+        }
+
+        function cerrarModal() {
+            document.getElementById('modalEmpleado').style.display = 'none';
+        }
+
+        window.onclick = function(event) {
+            const modal = document.getElementById('modalEmpleado');
+            if (event.target == modal) {
+                cerrarModal();
+            }
+        }
+    </script>
+
+</body>
+</html>

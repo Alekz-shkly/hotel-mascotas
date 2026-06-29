@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ titulo }}</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; background-color: #f4f6f9; }
+        .container { max-width: 1000px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { border-bottom: 1px solid #ddd; padding: 10px; text-align: left; }
+        th { background-color: #343a40; color: white; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="{{ url_for('dashboard_empleado') }}">← Volver al Dashboard</a>
+        <h2>{{ titulo }}</h2>
+        
+        {% if datos %}
+        <table>
+            <thead>
+                <tr>
+                    {% if tipo == 'dueno' %}
+                        <th>ID</th><th>Nombre</th><th>Apellido</th><th>Correo</th>
+                    {% elif tipo == 'mascota' %}
+                        <th>ID</th><th>Nombre</th><th>Especie</th><th>Raza</th><th>Dueño</th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in datos %}
+                <tr>
+                    {% if tipo == 'dueno' %}
+                        <td>{{ d.id_dueno }}</td>
+                        <td>{{ d.nombre_dueno }}</td>
+                        <td>{{ d.apellido1_dueno }}</td>
+                        <td>{{ d.correo_dueno }}</td>
+                    {% elif tipo == 'mascota' %}
+                        <td>{{ d.id_mascotamasc }}</td>
+                        <td>{{ d.nombremasc }}</td>
+                        <td>{{ d.nombre_especie }}</td>
+                        <td>{{ d.nombre_raza }}</td>
+                        <td>{{ d.nombre_dueno }}</td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+            <p>No hay registros encontrados.</p>
+        {% endif %}
+    </div>
+</body>
+</html>

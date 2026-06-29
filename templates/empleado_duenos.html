@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Directorio de Dueños</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f4f6f9; padding: 20px; }
+        
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .title-section h2 { margin: 0; color: #333; }
+        .title-section p { margin: 5px 0 0; color: #666; font-size: 0.9em; }
+
+        .btn-back { text-decoration: none; color: #555; font-weight: bold; margin-right: 15px; }
+        .btn-new { background-color: #007bff; color: white; padding: 10px 15px; border-radius: 5px; text-decoration: none; font-weight: bold; display: inline-flex; align-items: center; gap: 5px; }
+        .btn-new:hover { background-color: #0056b3; }
+
+        /* Buscador */
+        .search-container { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); margin-bottom: 20px; display: flex; gap: 10px; }
+        .search-input { flex: 1; padding: 10px; border: 1px solid #ddd; border-radius: 5px; font-size: 1em; }
+        .btn-search { background-color: #17a2b8; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        .btn-clear { background-color: #6c757d; color: white; text-decoration: none; padding: 10px 15px; border-radius: 5px; display: flex; align-items: center; }
+
+        /* Tabla */
+        .card-table { background: white; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); overflow: hidden; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 15px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background-color: #343a40; color: white; font-weight: 500; }
+        tr:hover { background-color: #f8f9fa; }
+        
+        .action-link { color: #007bff; text-decoration: none; font-weight: bold; font-size: 0.9em; margin-right: 10px; }
+        .action-link:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="title-section">
+            <a href="{{ url_for('dashboard_empleado') }}" class="btn-back">← Volver al Dashboard</a>
+            <h2>👥 Directorio de Clientes (Dueños)</h2>
+        </div>
+        <a href="{{ url_for('empleado_nuevo_dueno') }}" class="btn-new">            <span>👤＋</span> Registrar Nuevo Dueño
+        </a>
+    </div>
+
+    <form class="search-container" method="GET" action="{{ url_for('empleado_duenos') }}">
+        <input type="text" name="q" class="search-input" placeholder="Buscar por Nombre, Apellido o Correo..." value="{{ busqueda }}">
+        <button type="submit" class="btn-search">🔍 Buscar</button>
+        {% if busqueda %}
+            <a href="{{ url_for('empleado_duenos') }}" class="btn-clear">✖ Limpiar</a>
+        {% endif %}
+    </form>
+    
+    <div class="card-table">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre Completo</th>
+                    <th>Correo Electrónico</th>
+                    <th>Teléfono</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in duenos %}
+                <tr>
+                    <td><strong>#{{ d.id_dueno }}</strong></td>
+                    <td>{{ d.nombre_dueno }} {{ d.apellido1_dueno }} {{ d.apellido2_dueno or '' }}</td>
+                    <td>{{ d.correo_dueno }}</td>
+                    <td>{{ d.num_telefono or 'Sin registro' }}</td>
+                    <td>
+                    <a href="{{ url_for('empleado_editar_dueno', id_dueno=d.id_dueno) }}" class="action-link">✏️ Editar</a>                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" style="text-align:center; padding: 30px; color: #777;">
+                        {% if busqueda %}
+                            No se encontraron dueños con "<strong>{{ busqueda }}</strong>".
+                        {% else %}
+                            No hay clientes registrados.
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</body>
+</html>

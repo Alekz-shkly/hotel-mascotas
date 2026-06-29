@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Registrar Reserva (Staff)</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f4f6f9; padding: 20px; }
+        .container { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: 65% 35%; gap: 20px; }
+        .card { background: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        
+        h2 { color: #28a745; margin-top: 0; }
+        h4 { margin-top: 0; margin-bottom: 15px; color: #555; border-bottom: 1px solid #eee; padding-bottom: 5px; }
+        
+        label { display: block; margin-bottom: 5px; font-weight: bold; color: #666; font-size: 0.9em; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; margin-bottom: 15px; box-sizing: border-box; }
+        
+        .service-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9em; }
+        .service-table th { background: #f8f9fa; color: #555; padding: 10px; text-align: left; }
+        .service-table td { border-bottom: 1px solid #eee; padding: 10px; }
+        
+        .btn-add { background-color: #17a2b8; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; }
+        .btn-del { background-color: #dc3545; color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; }
+        .badge-pkg { background: #ffc107; color: #333; padding: 3px 6px; border-radius: 4px; font-size: 0.75em; font-weight: bold; }
+        
+        .summary-card { background: #343a40; color: white; height: fit-content; position: sticky; top: 20px; }
+        .total-price { font-size: 2.5em; font-weight: bold; color: #28a745; margin: 10px 0; text-align: right; }
+        .row-detail { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.9em; color: #ddd; }
+        
+        .btn-pay { background-color: #28a745; color: white; width: 100%; padding: 15px; border: none; border-radius: 5px; font-size: 1.1em; cursor: pointer; margin-top: 20px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <form method="POST" class="container" id="reservaForm">
+        
+        <div>
+            <div class="card" style="border-left: 5px solid #28a745;">
+                <h4>1. Cliente y Mascota</h4>
+                
+                <label>Seleccionar Cliente:</label>
+                <select name="dueno" id="dueno" required onchange="cargarMascotas()">
+                    <option value="">Buscar cliente...</option>
+                    {% for d in data['duenos'] %}
+                        <option value="{{ d['id_dueno'] }}">{{ d['nombre_dueno'] }} {{ d['apellido1_dueno'] }}</option>
+                    {% endfor %}
+                </select>
+
+                <label>Mascota:</label>
+                <select name="mascota" id="mascota" required disabled onchange="filtrarPaquetesYHabitaciones()">
+                    <option value="">← Primero selecciona un cliente</option>
+                </select>
+                
+                <div style="display: flex; gap: 15px; margin-top:15px;">
+                    <div style="flex:1;">
+                        <label>Llegada:</label>
+                        <input type="date" name="fecha_in" id="fecha_in" required onchange="buscarHabitaciones()">
+                    </div>
+                    <div style="flex:1;">
+                        <label>Salida:</label>
+                        <input type="date" name="fecha_out" id="fecha_out" required onchange="buscarHabitaciones()">
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h4>2. Paquete y Alojamiento</h4>
+                
+                <label>Paquete (Opcional):</label>
+                <select name="paquete" id="paquete" onchange="cargarPaquete()">
+                    <option value="">-- Sin Paquete (Armar a la carta) --</option>
+                    {% for p in data['paquetes'] %}
+                        <option value="{{ p['id_paquete'] }}" data-especie="{{ p['especieid_especie'] }}">
+                            {{ p['nombre_paquete'] }} (+${{ p['precio_paquete'] }}/día)
+                        </option>
+                    {% endfor %}
+                </select>
+                <p id="paquete_info" style="color: #28a745; font-size: 0.9em; margin-top: -10px;"></p>
+
+                <label>Habitación Disponible (Sucursal Actual):</label>
+                <select name="habitacion" id="habitacion" required onchange="calcularTotal()">
+                    <option value="">-- Selecciona fechas y mascota --</option>
+                </select>
+                <input type="hidden" id="sucursal" value="{{ data['id_sucursal_actual'] }}">
+                <input type="hidden" id="tipo_habitacion_requerido" value="">
+            </div>
+
+            <div class="card">
+                <h4>3. Servicios Adicionales</h4>
+                <div style="display:flex; gap:10px; align-items:flex-end;">
+                    <div style="flex:1">
+                        <select id="selector_servicios">
+                            <option value="">Selecciona servicio...</option>
+                            {% for s in data['servicios'] %}
+                                <option value="{{ s['id_servicio'] }}" data-precio="{{ s['precio_unitario'] }}" data-nombre="{{ s['nombre_servicio'] }}">
+                                    {{ s['nombre_servicio'] }} - ${{ s['precio_unitario'] }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button type="button" class="btn-add" onclick="agregarServicioManual()">+ Agregar</button>
+                </div>
+                <table class="service-table">
+                    <thead><tr><th>Servicio</th><th>Costo</th><th></th></tr></thead>
+                    <tbody id="tabla_servicios"></tbody>
+                </table>
+                <div id="hidden_inputs"></div>
+            </div>
+
+            <div class="card">
+                <h4>4. Pago en Mostrador</h4>
+                <div style="display:flex; gap:15px;">
+                    <div style="flex:1;">
+                        <label>Método de Pago:</label>
+                        <select name="metodo_pago" required>
+                            {% for mp in data['metodos_pago'] %}
+                                <option value="{{ mp['id_metodo_pago'] }}">{{ mp['nombre_metodo_pago'] }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div style="flex:1;">
+                        <label>Monto Recibido:</label>
+                        <input type="number" name="monto_pago" id="monto_pago" step="0.01" required placeholder="0.00">
+                    </div>
+                </div>
+                </div>
+        </div>
+
+        <div class="card summary-card">
+            <h3>Total a Cobrar</h3>
+            <div class="row-detail"><span>Días:</span> <strong id="res_dias">0</strong></div>
+            <hr style="border-color:#555;">
+            <div class="row-detail"><span>Hospedaje:</span> <span id="res_hab">$0.00</span></div>
+            <div class="row-detail"><span>Paquete:</span> <span id="res_paq">$0.00</span></div>
+            <div class="row-detail"><span>Extras:</span> <span id="res_serv">$0.00</span></div>
+            <hr style="border-color:#555;">
+            <div style="text-align:right;">
+                <small>Total</small>
+                <div class="total-price" id="total_final">$0.00</div>
+            </div>
+            <button type="submit" class="btn-pay">Confirmar Reserva</button>
+        </div>
+
+    </form>
+
+    <script>
+        // --- Gestión de mascotas por cliente ---
+        function cargarMascotas() {
+            let idDueno = document.getElementById('dueno').value;
+            let selectMascota = document.getElementById('mascota');
+            
+            selectMascota.innerHTML = '<option value="">Cargando...</option>';
+            selectMascota.disabled = true;
+            
+            if(!idDueno) return;
+
+            fetch(`/api/mascotas_dueno/${idDueno}`)
+            .then(r => r.json())
+            .then(data => {
+                selectMascota.innerHTML = '<option value="">Selecciona mascota...</option>';
+                data.forEach(m => {
+                    let opt = document.createElement('option');
+                    opt.value = m.id_mascotamasc;
+                    opt.text = m.nombremasc;
+                    opt.setAttribute('data-especie', m.especieid_especie); 
+                    selectMascota.add(opt);
+                });
+                selectMascota.disabled = false;
+            });
+        }
+
+        // --- Variables globales de cálculo ---
+        let habitacionesDisponibles = []; 
+        let servicios = []; 
+        let precioPaqueteDia = 0;
+
+        function filtrarPaquetesYHabitaciones() {
+            // Filtra paquetes disponibles según especie de mascota
+            let selectMascota = document.getElementById('mascota');
+            let selectPaquete = document.getElementById('paquete');
+            if (selectMascota.selectedIndex <= 0) return;
+
+            let especieMascota = selectMascota.options[selectMascota.selectedIndex].getAttribute('data-especie');
+            selectPaquete.value = "";
+            cargarPaquete();
+
+            for (let i = 0; i < selectPaquete.options.length; i++) {
+                let opt = selectPaquete.options[i];
+                let esp = opt.getAttribute('data-especie');
+                if (opt.value === "" || esp == especieMascota) {
+                    opt.style.display = 'block';
+                    opt.disabled = false;
+                } else {
+                    opt.style.display = 'none';
+                    opt.disabled = true;
+                }
+            }
+            buscarHabitaciones();
+        }
+
+        function buscarHabitaciones() {
+            let f_in = document.getElementById('fecha_in').value;
+            let f_out = document.getElementById('fecha_out').value;
+            let mascota = document.getElementById('mascota').value;
+            let sucursal = document.getElementById('sucursal').value;
+            
+            if(f_in && f_out && mascota) {
+                fetch(`/api/habitaciones_disponibles?fecha_in=${f_in}&fecha_out=${f_out}&id_mascota=${mascota}&id_sucursal=${sucursal}`)
+                .then(r => r.json())
+                .then(data => {
+                    habitacionesDisponibles = data;
+                    renderizarSelectHabitaciones();
+                });
+            }
+        }
+
+        function renderizarSelectHabitaciones() {
+            let select = document.getElementById('habitacion');
+            let tipoReq = document.getElementById('tipo_habitacion_requerido').value;
+            select.innerHTML = '<option value="" data-precio="0">Selecciona...</option>';
+            
+            habitacionesDisponibles.forEach(h => {
+                if (tipoReq && h.id_tipo_habitacion != tipoReq) return;
+                let opt = document.createElement('option');
+                opt.value = h.id_habitacion;
+                opt.text = `Hab ${h.numero_habitacion} - ${h.nombre_tipo_habitacion} ($${h.precio_dia})`;
+                opt.setAttribute('data-precio', h.precio_dia);
+                select.add(opt);
+            });
+            calcularTotal();
+        }
+
+        function cargarPaquete() {
+            let id = document.getElementById('paquete').value;
+            servicios = servicios.filter(s => !s.esPaquete);
+            precioPaqueteDia = 0;
+            document.getElementById('tipo_habitacion_requerido').value = "";
+            
+            if(!id) {
+                renderizarTablaServicios();
+                renderizarSelectHabitaciones();
+                return;
+            }
+
+            fetch(`/api/paquete_detalle/${id}`).then(r=>r.json()).then(d => {
+                precioPaqueteDia = d.precio;
+                document.getElementById('tipo_habitacion_requerido').value = d.id_tipo_habitacion;
+                d.servicios.forEach(s => {
+                    for(let i=0; i<s.cantidad; i++) {
+                        servicios.push({ id: s.id_servicio, nombre: s.nombre_servicio, precio: 0, esPaquete: true, uid: Math.random() });
+                    }
+                });
+                renderizarTablaServicios();
+                renderizarSelectHabitaciones();
+            });
+        }
+
+        function agregarServicioManual() {
+            let sel = document.getElementById('selector_servicios');
+            if(!sel.value) return;
+            servicios.push({
+                id: sel.value,
+                nombre: sel.options[sel.selectedIndex].getAttribute('data-nombre'),
+                precio: parseFloat(sel.options[sel.selectedIndex].getAttribute('data-precio')),
+                esPaquete: false,
+                uid: Math.random()
+            });
+            renderizarTablaServicios();
+        }
+
+        function renderizarTablaServicios() {
+            let tbody = document.getElementById('tabla_servicios');
+            let hidden = document.getElementById('hidden_inputs');
+            tbody.innerHTML = ""; hidden.innerHTML = "";
+            
+            servicios.forEach(s => {
+                let btn = s.esPaquete ? '' : `<button type="button" class="btn-del" onclick="eliminar('${s.uid}')">X</button>`;
+                let badge = s.esPaquete ? '<span class="badge-pkg">Paquete</span>' : '';
+                tbody.innerHTML += `<tr><td>${s.nombre} ${badge}</td><td>$${s.precio}</td><td>${btn}</td></tr>`;
+                
+                if(!s.esPaquete) {
+                    let i = document.createElement('input');
+                    i.type='hidden'; i.name='servicios_extra'; i.value=s.id;
+                    hidden.appendChild(i);
+                }
+            });
+            calcularTotal();
+        }
+
+        function eliminar(uid) {
+            servicios = servicios.filter(s => s.uid != uid);
+            renderizarTablaServicios();
+        }
+
+        function calcularTotal() {
+            let f_in = document.getElementById('fecha_in').value;
+            let f_out = document.getElementById('fecha_out').value;
+            let dias = 0;
+            if(f_in && f_out) {
+                let d1 = new Date(f_in); let d2 = new Date(f_out);
+                dias = Math.ceil(Math.abs(d2-d1)/(1000*60*60*24)) || 1;
+            }
+            document.getElementById('res_dias').innerText = dias;
+
+            let selHab = document.getElementById('habitacion');
+            let precioHab = 0;
+            if(selHab.value) {
+                let base = parseFloat(selHab.options[selHab.selectedIndex].getAttribute('data-precio'));
+                // Al aplicar paquete, el costo base de habitación es cero
+                precioHab = precioPaqueteDia > 0 ? 0 : base;
+            }
+            
+            let total = (precioHab * dias) + (precioPaqueteDia * dias) + servicios.reduce((a,b)=>a+b.precio,0);
+            
+            document.getElementById('res_hab').innerText = `$${(precioHab*dias).toFixed(2)}`;
+            document.getElementById('res_paq').innerText = `$${(precioPaqueteDia*dias).toFixed(2)}`;
+            document.getElementById('res_serv').innerText = `$${servicios.reduce((a,b)=>a+b.precio,0).toFixed(2)}`;
+            document.getElementById('total_final').innerText = `$${total.toFixed(2)}`;
+            
+            // Actualizar input de pago
+            document.getElementById('monto_pago').value = total.toFixed(2);
+        }
+    </script>
+</body>
+</html>

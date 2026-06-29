@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Bitácora de Limpieza</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f4f6f9; padding: 20px; }
+        
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .btn-back { text-decoration: none; color: #555; font-weight: bold; display: flex; align-items: center; gap: 5px; }
+        
+        .container { display: grid; grid-template-columns: 350px 1fr; gap: 20px; }
+        
+        /* FORMULARIO */
+        .form-card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); height: fit-content; }
+        .form-card h3 { margin-top: 0; color: #333; border-bottom: 2px solid #007bff; padding-bottom: 10px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; color: #666; font-weight: bold; font-size: 0.9em; }
+        .form-control { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        .btn-save { width: 100%; background: #007bff; color: white; border: none; padding: 10px; border-radius: 5px; cursor: pointer; font-size: 1em; font-weight: bold; }
+        .btn-save:hover { background: #0056b3; }
+
+        /* TABLA */
+        .table-card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .table-custom { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        .table-custom th { background: #f8f9fa; padding: 12px; text-align: left; border-bottom: 2px solid #eee; color: #555; }
+        .table-custom td { padding: 12px; border-bottom: 1px solid #eee; color: #444; vertical-align: middle; }
+        
+        .room-badge { 
+            background-color: #e3f2fd; color: #0d47a1; 
+            padding: 4px 8px; border-radius: 4px; font-weight: bold; font-size: 0.9em;
+        }
+
+        .pagination { display: flex; justify-content: center; gap: 10px; margin-top: 20px; }
+        .page-link { padding: 8px 12px; background: white; border: 1px solid #ddd; text-decoration: none; color: #333; border-radius: 4px; }
+        .page-link.active { background: #007bff; color: white; border-color: #007bff; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div>
+            <a href="{{ url_for('dashboard_empleado') }}" class="btn-back">
+                <i class="fas fa-arrow-left"></i> Volver al Dashboard
+            </a>
+            <h2 style="margin: 10px 0 0 0; color:#333;">🧹 Bitácora de Limpieza</h2>
+        </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div style="padding: 10px; margin-bottom: 20px; border-radius: 5px; 
+                            background: {{ '#d4edda' if category == 'success' else '#f8d7da' }}; 
+                            color: {{ '#155724' if category == 'success' else '#721c24' }};">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="container">
+        
+        <div class="form-card">
+            <h3><i class="fas fa-broom"></i> Registrar Limpieza</h3>
+            <form method="POST">
+                
+                <div class="form-group">
+                    <label>Habitación Ocupada:</label>
+                    <select name="id_habitacion" class="form-control" required>
+                        <option value="">-- Seleccionar Habitación --</option>
+                        {% for h in habitaciones %}
+                            <option value="{{ h.id_habitacion }}">
+                                Hab. {{ h.numero_habitacion }} - {{ h.nombre_tipo_habitacion }} ({{ h.nombremasc }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                    {% if not habitaciones %}
+                        <small style="color:orange;">No hay habitaciones ocupadas en este momento.</small>
+                    {% else %}
+                        <small style="color:#666;">Solo se muestran habitaciones con huéspedes activos.</small>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label>Observaciones (Estado, daños, notas):</label>
+                    <textarea name="observaciones" class="form-control" rows="4" placeholder="Ej. Limpieza general, cambio de arena, todo en orden..." required></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>Registrado por:</label>
+                    <input type="text" class="form-control" value="{{ session['nombre'] }}" disabled style="background:#eee;">
+                    <small style="color:#888;">El sistema registrará tu ID automáticamente.</small>
+                </div>
+
+                <button type="submit" class="btn-save">
+                    <i class="fas fa-save"></i> Guardar Registro
+                </button>
+            </form>
+        </div>
+
+        <div class="table-card">
+            <h3 style="margin-top:0; color:#555;">Historial de Limpiezas</h3>
+            
+            {% if historial %}
+            <table class="table-custom">
+                <thead>
+                    <tr>
+                        <th>Fecha / Hora</th>
+                        <th>Habitación</th>
+                        <th>Observaciones</th>
+                        <th>Realizado por</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in historial %}
+                    <tr>
+                        <td>
+                            <div style="font-weight:bold;">{{ row.fecha_hora_limpieza.strftime('%d/%m/%Y') }}</div>
+                            <small style="color:#888;">{{ row.fecha_hora_limpieza.strftime('%H:%M') }} hrs</small>
+                        </td>
+                        <td>
+                            <span class="room-badge">Hab. {{ row.numero_habitacion }}</span>
+                            <div style="font-size:0.85em; color:#666; margin-top:2px;">{{ row.nombre_tipo_habitacion }}</div>
+                        </td>
+                        <td>{{ row.observaciones_limpieza }}</td>
+                        <td style="color:#666;">
+                            <i class="fas fa-user-check"></i> {{ row.nombre_empleado }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <div class="pagination">
+                {% if page > 1 %}
+                    <a href="{{ url_for('bitacora_limpieza', page=page-1) }}" class="page-link">« Anterior</a>
+                {% endif %}
+                <span class="page-link active">{{ page }}</span>
+                {% if page < total_pages %}
+                    <a href="{{ url_for('bitacora_limpieza', page=page+1) }}" class="page-link">Siguiente »</a>
+                {% endif %}
+            </div>
+
+            {% else %}
+                <p style="text-align:center; color:#999; margin-top:20px;">No hay registros de limpieza recientes.</p>
+            {% endif %}
+        </div>
+
+    </div>
+
+</body>
+</html>

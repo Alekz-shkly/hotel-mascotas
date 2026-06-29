@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Directorio de Mascotas</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f4f6f9; padding: 20px; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .btn-back { text-decoration: none; color: #555; font-weight: bold; }
+        .btn-new { background-color: #007bff; color: white; padding: 10px 15px; border-radius: 5px; text-decoration: none; font-weight: bold; }
+        
+        /* Buscador */
+        .search-container { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); margin-bottom: 20px; display: flex; gap: 10px; }
+        .search-input { flex: 1; padding: 10px; border: 1px solid #ddd; border-radius: 5px; font-size: 1em; }
+        .btn-search { background-color: #17a2b8; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        .btn-clear { background-color: #6c757d; color: white; text-decoration: none; padding: 10px 15px; border-radius: 5px; display: flex; align-items: center; }
+
+        /* Tabla */
+        table { width: 100%; background: white; border-collapse: collapse; box-shadow: 0 2px 8px rgba(0,0,0,0.1); border-radius: 8px; overflow: hidden; }
+        th, td { padding: 15px; text-align: left; border-bottom: 1px solid #eee; vertical-align: middle; }
+        th { background-color: #343a40; color: white; font-weight: 500; }
+        tr:hover { background-color: #f8f9fa; }
+
+        .pet-img { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; border: 2px solid #eee; }
+        .pet-info { display: flex; align-items: center; gap: 10px; }
+        
+        /* Badges de Estado */
+        .badge { padding: 6px 12px; border-radius: 20px; font-size: 0.85em; font-weight: bold; display: inline-flex; align-items: center; gap: 5px; }
+        .badge-service { background-color: #e7f1ff; color: #007bff; border: 1px solid #b3d7ff; }
+        .badge-hotel { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .badge-home { background-color: #f8f9fa; color: #6c757d; border: 1px solid #ddd; }
+
+        .service-detail { font-size: 0.8em; color: #555; display: block; margin-top: 3px; }
+
+        .btn-edit { background-color: #ffc107; color: #333; padding: 5px 10px; border-radius: 4px; text-decoration: none; font-size: 0.9em; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <a href="{{ url_for('dashboard_empleado') }}" class="btn-back">← Volver al Dashboard</a>
+        
+        <a href="{{ url_for('empleado_registrar_mascota') }}" class="btn-new">🐾＋ Registrar Nueva Mascota</a>
+    </div>
+
+    <h2>🐾 Directorio de Mascotas y Ubicación</h2>
+
+    <form class="search-container" method="GET" action="{{ url_for('empleado_mascotas') }}">
+        <input type="text" name="q" class="search-input" placeholder="Buscar por Nombre de Mascota o Dueño..." value="{{ busqueda }}">
+        <button type="submit" class="btn-search">🔍 Buscar</button>
+        {% if busqueda %}
+            <a href="{{ url_for('empleado_mascotas') }}" class="btn-clear">✖ Limpiar</a>
+        {% endif %}
+    </form>
+    
+    <table>
+        <thead>
+            <tr>
+                <th>Mascota</th>
+                <th>Especie / Raza</th>
+                <th>Dueño</th>
+                <th>Ubicación Actual / Status</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for m in mascotas %}
+            <tr>
+                <td>
+                    <div class="pet-info">
+                        <img src="/{{ m.url_foto_masc if m.url_foto_masc else 'static/img/default_pet.png' }}" 
+                             class="pet-img" 
+                             onerror="this.src='https://via.placeholder.com/50?text=Pet'">
+                        <strong>{{ m.nombremasc }}</strong>
+                    </div>
+                </td>
+                <td>
+                    {{ m.nombre_especie }}<br>
+                    <small style="color:#666;">{{ m.nombre_raza }}</small>
+                </td>
+                <td>{{ m.nombre_completo_dueno }}</td>
+                <td>
+                    {% if m.nombre_area %}
+                        <span class="badge badge-service">
+                            📍 {{ m.nombre_area }}
+                        </span>
+                        <span class="service-detail">En proceso: {{ m.nombre_servicio }}</span>
+                    
+                    {% elif m.numero_habitacion %}
+                        <span class="badge badge-hotel">
+                            🏨 Hab. {{ m.numero_habitacion }}
+                        </span>
+                        <span class="service-detail">{{ m.nombre_tipo_habitacion }}</span>
+                    
+                    {% else %}
+                        <span class="badge badge-home">🏠 En Casa</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <a href="{{ url_for('editar_mascota', id_mascota=m.id_mascotamasc) }}" class="btn-edit">
+                        ✏️ Expediente
+                    </a>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="5" style="text-align:center; padding: 30px; color: #777;">
+                    {% if busqueda %}
+                        No se encontraron mascotas con "<strong>{{ busqueda }}</strong>".
+                    {% else %}
+                        No hay mascotas registradas aún.
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+</body>
+</html>

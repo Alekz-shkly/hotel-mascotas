@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Bitácora de Paseos</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f4f6f9; padding: 20px; }
+        
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .btn-back { text-decoration: none; color: #555; font-weight: bold; display: flex; align-items: center; gap: 5px; }
+        
+        .container { display: grid; grid-template-columns: 400px 1fr; gap: 20px; }
+        
+        /* FORMULARIO */
+        .form-card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); height: fit-content; }
+        .form-card h3 { margin-top: 0; color: #333; border-bottom: 2px solid #28a745; padding-bottom: 10px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; color: #666; font-weight: bold; font-size: 0.9em; }
+        
+        .form-control { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; font-size: 0.95em; }
+        
+        .row-group { display: flex; gap: 10px; flex-wrap: wrap; }
+        .row-group .form-group { flex: 1; min-width: 150px; }
+
+        .btn-save { width: 100%; background: #28a745; color: white; border: none; padding: 10px; border-radius: 5px; cursor: pointer; font-size: 1em; font-weight: bold; }
+        .btn-save:hover { background: #218838; }
+
+        /* TABLA */
+        .table-card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); overflow-x: auto; } /* overflow para pantallas chicas */
+        .table-custom { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        .table-custom th { background: #f8f9fa; padding: 12px; text-align: left; border-bottom: 2px solid #eee; color: #555; }
+        .table-custom td { padding: 12px; border-bottom: 1px solid #eee; color: #444; vertical-align: middle; }
+        
+        .mascota-info { display: flex; align-items: center; gap: 10px; }
+        .avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: #eee; }
+        .badge { padding: 4px 8px; border-radius: 12px; font-size: 0.8em; font-weight: bold; background: #e3f2fd; color: #0d47a1; }
+
+        .pagination { display: flex; justify-content: center; gap: 10px; margin-top: 20px; }
+        .page-link { padding: 8px 12px; background: white; border: 1px solid #ddd; text-decoration: none; color: #333; border-radius: 4px; }
+        .page-link.active { background: #007bff; color: white; border-color: #007bff; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div>
+            <a href="{{ url_for('dashboard_empleado') }}" class="btn-back">
+                <i class="fas fa-arrow-left"></i> Volver al Dashboard
+            </a>
+            <h2 style="margin: 10px 0 0 0; color:#333;">🐕 Bitácora de Paseos</h2>
+        </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div style="padding: 10px; margin-bottom: 20px; border-radius: 5px; 
+                            background: {{ '#d4edda' if category == 'success' else '#f8d7da' }}; 
+                            color: {{ '#155724' if category == 'success' else '#721c24' }};">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="container">
+        
+        <div class="form-card">
+            <h3><i class="fas fa-walking"></i> Registrar Paseo</h3>
+            <form method="POST">
+                
+                <div class="form-group">
+                    <label>Servicio Pendiente:</label>
+                    <select name="id_orden" class="form-control" required>
+                        <option value="">-- Seleccionar Mascota/Paseo --</option>
+                        {% for p in pendientes %}
+                            <option value="{{ p.id_orden }}">
+                                {{ p.nombremasc }} - {{ p.nombre_servicio }} 
+                                ({{ p.fecha_hora_programada.strftime('%d/%m %H:%M') if p.fecha_hora_programada else 'Sin hora' }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                    {% if not pendientes %}
+                        <small style="color:orange;">No hay paseos pendientes por registrar.</small>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label>Ruta Recorrida:</label>
+                    <input type="text" name="ruta" class="form-control" placeholder="Ej. Parque, Av. Principal..." required>
+                </div>
+
+                <div class="form-group">
+                    <label>Kilómetros:</label>
+                    <input type="number" step="0.1" name="kilometros" class="form-control" placeholder="0.0" required>
+                </div>
+
+                <div class="row-group">
+                    <div class="form-group">
+                        <label>Hora Inicio:</label>
+                        <input type="datetime-local" name="hora_inicio" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Hora Fin:</label>
+                        <input type="datetime-local" name="hora_fin" class="form-control" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Observaciones (Comportamiento, incidentes):</label>
+                    <textarea name="observaciones" class="form-control" rows="3" placeholder="Ej. Muy activo, hizo sus necesidades..."></textarea>
+                </div>
+
+                <button type="submit" class="btn-save">
+                    <i class="fas fa-check-circle"></i> Finalizar y Guardar
+                </button>
+            </form>
+        </div>
+
+        <div class="table-card">
+            <h3 style="margin-top:0; color:#555;">Historial de Recorridos</h3>
+            
+            {% if historial %}
+            <table class="table-custom">
+                <thead>
+                    <tr>
+                        <th>Mascota</th>
+                        <th>Ruta / Distancia</th>
+                        <th>Horario</th>
+                        <th>Observaciones</th>
+                        <th>Paseador</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in historial %}
+                    <tr>
+                        <td>
+                            <div class="mascota-info">
+                                {% if row.url_foto_masc %}
+                                    {% if 'http' in row.url_foto_masc %}
+                                        <img src="{{ row.url_foto_masc }}" class="avatar" onerror="this.src='https://via.placeholder.com/40'">
+                                    {% else %}
+                                        <img src="/{{ row.url_foto_masc }}" class="avatar">
+                                    {% endif %}
+                                {% else %}
+                                    <img src="https://via.placeholder.com/40" class="avatar">
+                                {% endif %}
+                                
+                                <div>
+                                    <strong>{{ row.nombremasc }}</strong><br>
+                                    <small style="color:#888">{{ row.nombre_servicio }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div><i class="fas fa-map-marker-alt" style="color:#dc3545;"></i> {{ row.ruta_recorrida }}</div>
+                            <span class="badge">{{ row.kilometros }} km</span>
+                        </td>
+                        <td style="font-size:0.9em;">
+                            <div><i class="fas fa-play" style="color:green; font-size:0.8em;"></i> {{ row.hora_inicio_paseo.strftime('%d/%m %H:%M') }}</div>
+                            <div><i class="fas fa-stop" style="color:red; font-size:0.8em;"></i> {{ row.hora_fin_paseo.strftime('%H:%M') }}</div>
+                        </td>
+                        <td>{{ row.observaciones_paseo }}</td>
+                        <td style="color:#666; font-size:0.9em;">
+                            <i class="fas fa-user"></i> {{ row.nombre_empleado if row.nombre_empleado else 'Staff' }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <div class="pagination">
+                {% if page > 1 %}
+                    <a href="{{ url_for('bitacora_paseos', page=page-1) }}" class="page-link">« Anterior</a>
+                {% endif %}
+                <span class="page-link active">{{ page }}</span>
+                {% if page < total_pages %}
+                    <a href="{{ url_for('bitacora_paseos', page=page+1) }}" class="page-link">Siguiente »</a>
+                {% endif %}
+            </div>
+
+            {% else %}
+                <p style="text-align:center; color:#999; margin-top:20px;">No hay paseos registrados aún.</p>
+            {% endif %}
+        </div>
+
+    </div>
+    
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            let now = new Date();
+            let year = now.getFullYear();
+            let month = String(now.getMonth() + 1).padStart(2, '0');
+            let day = String(now.getDate()).padStart(2, '0');
+            let hours = String(now.getHours()).padStart(2, '0');
+            let minutes = String(now.getMinutes()).padStart(2, '0');
+            
+            let currentDateTime = `${year}-${month}-${day}T${hours}:${minutes}`;
+            
+            let inputs = document.querySelectorAll('input[type="datetime-local"]');
+            inputs.forEach(input => {
+                if(!input.value) input.value = currentDateTime;
+            });
+        });
+    </script>
+
+</body>
+</html>

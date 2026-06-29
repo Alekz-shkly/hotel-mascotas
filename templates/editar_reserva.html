@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Detalle de Reservación</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f4f6f9; padding: 20px; }
+        .card { max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h2 { color: #333; margin-top: 0; border-bottom: 2px solid #007bff; padding-bottom: 10px; }
+        .row { display: flex; justify-content: space-between; margin-bottom: 10px; }
+        .label { font-weight: bold; color: #555; }
+        .status-badge { padding: 5px 10px; border-radius: 15px; color: white; font-weight: bold; font-size: 0.9em; }
+        
+        .status-1 { background-color: #ffc107; color: #333; } /* Solicitada */
+        .status-2 { background-color: #28a745; } /* Confirmada */
+        .status-3 { background-color: #17a2b8; } /* En Estancia */
+        .status-4 { background-color: #6c757d; } /* Finalizada */
+        .status-5 { background-color: #dc3545; } /* Cancelada Cliente */
+        .status-6 { background-color: #dc3545; } /* Cancelada Hotel */
+
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #eee; padding: 10px; text-align: left; }
+        th { background-color: #f8f9fa; }
+
+        .btn-back { display: inline-block; margin-top: 20px; color: #666; text-decoration: none; font-weight: bold; }
+        .btn-cancel { background-color: #dc3545; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; float: right; margin-top: 20px; }
+        .btn-cancel:hover { background-color: #c82333; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>🏨 Detalles de Reservación #{{ r.id_reservacion }}</h2>
+
+        <div class="row">
+            <div>
+                <span class="label">Estado:</span> 
+                <span class="status-badge status-{{ r.estado_reservacionid_estado_reservacion }}">
+                    {{ r.nombre_estado_reservacion }}
+                </span>
+            </div>
+            <div>
+                <span class="label">Fecha Solicitud:</span> {{ r.fecha_solicitud }}
+            </div>
+        </div>
+
+        <div style="background: #f8f9fa; padding: 15px; border-radius: 5px; margin: 20px 0;">
+            <p><span class="label">Mascota:</span> {{ r.nombre_mascota }}</p>
+            <p><span class="label">Habitación:</span> {{ r.num_habitacion }} - {{ r.tipo_habitacion }}</p>
+            <p><span class="label">Sucursal:</span> {{ r.nombre_sucursal }}</p>
+            <p><span class="label">Fechas:</span> Del <strong>{{ r.fecha_checkin }}</strong> al <strong>{{ r.fecha_checkout }}</strong></p>
+        </div>
+
+        <h3>Desglose de Servicios</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Concepto</th>
+                    <th>Costo</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in detalles %}
+                <tr>
+                    <td>
+                        {% if d.nombre_paquete %}
+                            📦 {{ d.nombre_paquete }}
+                        {% elif d.nombre_servicio %}
+                            🛠 {{ d.nombre_servicio }}
+                        {% else %}
+                            Hospedaje / Otro
+                        {% endif %}
+                    </td>
+                    <td>${{ d.precio_cobrado }}</td>
+                </tr>
+                {% endfor %}
+                <tr style="font-weight: bold; background: #fafafa;">
+                    <td style="text-align: right;">TOTAL:</td>
+                    <td>${{ r.monto_total }}</td>
+                </tr>
+            </tbody>
+        </table>
+
+        {% if r.estado_reservacionid_estado_reservacion in [1, 2] %}
+            <form method="POST" onsubmit="return confirm('¿Estás seguro de cancelar esta reservación? Esta acción no se puede deshacer.');">
+                <input type="hidden" name="accion" value="cancelar">
+                <button type="submit" class="btn-cancel">🚫 Cancelar Reservación</button>
+            </form>
+        {% endif %}
+
+        <a href="{{ back_url }}" class="btn-back">⬅ Volver a mis reservas</a>
+    </div>
+</body>
+</html>

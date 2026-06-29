@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Editar Cliente</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f4f6f9; padding: 20px; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h2 { color: #007bff; border-bottom: 2px solid #eee; padding-bottom: 10px; margin-top: 0; }
+        .section-title { background: #f8f9fa; padding: 8px; font-weight: bold; margin: 20px 0 10px 0; border-radius: 4px; color: #555; }
+        .row { display: flex; gap: 15px; margin-bottom: 15px; }
+        .col { flex: 1; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 0.9em; color: #666; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+        
+        .btn-save { background-color: #28a745; color: white; padding: 12px 25px; border: none; border-radius: 5px; cursor: pointer; font-size: 1em; font-weight: bold; }
+        .btn-cancel { color: #666; text-decoration: none; margin-left: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>✏️ Editar Cliente: {{ datos.nombre_dueno }}</h2>
+    
+    <form method="POST">
+        
+        <div class="section-title">Datos Personales</div>
+        <div class="row">
+            <div class="col">
+                <label>Nombre:</label>
+                <input type="text" name="nombre" value="{{ datos.nombre_dueno }}" required>
+            </div>
+            <div class="col">
+                <label>Apellido Paterno:</label>
+                <input type="text" name="apellido1" value="{{ datos.apellido1_dueno }}" required>
+            </div>
+            <div class="col">
+                <label>Apellido Materno:</label>
+                <input type="text" name="apellido2" value="{{ datos.apellido2_dueno or '' }}">
+            </div>
+        </div>
+        <div class="row">
+            <div class="col">
+                <label>Correo Electrónico:</label>
+                <input type="email" name="email" value="{{ datos.correo_dueno }}" required>
+            </div>
+            <div class="col">
+                <label>Teléfono:</label>
+                <input type="text" name="telefono" value="{{ datos.num_telefono }}" required>
+            </div>
+        </div>
+
+        <div class="section-title">Dirección Principal</div>
+        <div class="row">
+            <div class="col" style="flex: 0 0 120px;">
+                <label>C.P. Actual:</label>
+                <input type="text" id="cp_input" value="{{ datos.codigo_postal_asentamiento }}" onblur="buscarCP()">
+            </div>
+            <div class="col">
+                <label>Colonia / Asentamiento:</label>
+                <select name="id_asentamiento" id="asentamiento_select" required>
+                    <option value="{{ datos.asentamientoid_asentamiento }}">{{ datos.nombre_asentamiento }}</option>
+                </select>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col">
+                <label>Calle:</label>
+                <input type="text" name="calle" value="{{ datos.calle_direccion }}" required>
+            </div>
+            <div class="col" style="flex: 0 0 100px;">
+                <label>No. Ext:</label>
+                <input type="text" name="num_ext" value="{{ datos.num_ext_direccion }}" required>
+            </div>
+            <div class="col" style="flex: 0 0 100px;">
+                <label>No. Int:</label>
+                <input type="text" name="num_int" value="{{ datos.num_int_direccion or '' }}">
+            </div>
+        </div>
+        <div class="row">
+            <div class="col">
+                <label>Referencias:</label>
+                <input type="text" name="referencias" value="{{ datos.referencias_direccion or '' }}">
+            </div>
+        </div>
+
+        <div class="section-title">Contacto de Emergencia</div>
+        <div class="row">
+            <div class="col">
+                <label>Nombre:</label>
+                <input type="text" name="em_nombre" value="{{ datos.nombre_contemer }}" required>
+            </div>
+            <div class="col">
+                <label>Apellido:</label>
+                <input type="text" name="em_apellido" value="{{ datos.apellido_contemer }}" required>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col">
+                <label>Teléfono:</label>
+                <input type="text" name="em_telefono" value="{{ datos.telefono_contemer }}" required>
+            </div>
+            <div class="col">
+                <label>Parentesco:</label>
+                <input type="text" name="em_parentesco" value="{{ datos.parentesco_contemer }}" required>
+            </div>
+        </div>
+
+        <div style="margin-top: 30px; text-align: right;">
+            <a href="{{ url_for('empleado_duenos') }}" class="btn-cancel">Cancelar</a>
+            <button type="submit" class="btn-save">Guardar Cambios</button>
+        </div>
+    </form>
+</div>
+
+<script>
+    function buscarCP() {
+        let cp = document.getElementById('cp_input').value;
+        if(cp.length === 5) {
+            fetch('/api/buscar_cp/' + cp)
+                .then(response => response.json())
+                .then(data => {
+                    let select = document.getElementById('asentamiento_select');
+                    select.innerHTML = '';
+                    data.forEach(item => {
+                        let option = document.createElement('option');
+                        option.value = item.id;
+                        option.text = item.asentamiento;
+                        select.add(option);
+                    });
+                });
+        }
+    }
+</script>
+
+</body>
+</html>

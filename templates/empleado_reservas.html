@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestión de Reservas</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f4f6f9; padding: 20px; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .btn-back { text-decoration: none; color: #555; font-weight: bold; }
+        .btn-new { background-color: #007bff; color: white; padding: 10px 15px; border-radius: 5px; text-decoration: none; font-weight: bold; }
+        
+        .search-container { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); margin-bottom: 20px; display: flex; gap: 15px; flex-wrap: wrap; align-items: end;}
+        .form-group { flex: 1; min-width: 200px; }
+        .form-group label { display: block; font-size: 0.9em; color: #666; margin-bottom: 5px; font-weight: bold; }
+        .form-control { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; }
+        .btn-search { background-color: #17a2b8; color: white; border: none; padding: 10px 25px; border-radius: 5px; cursor: pointer; font-weight: bold; height: 38px; }
+        .btn-clear { background-color: #6c757d; color: white; text-decoration: none; padding: 10px 15px; border-radius: 5px; display: flex; align-items: center; height: 18px; }
+
+        table { width: 100%; background: white; border-collapse: collapse; box-shadow: 0 2px 8px rgba(0,0,0,0.1); border-radius: 8px; overflow: hidden; margin-top: 10px; }
+        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #eee; font-size: 0.95em; }
+        th { background-color: #343a40; color: white; font-weight: 500; }
+        tr:hover { background-color: #f8f9fa; }
+
+        .tag { padding: 4px 10px; border-radius: 12px; font-size: 0.8em; font-weight: bold; display: inline-block; white-space: nowrap; }
+        .tag-1 { background: #fff3cd; color: #856404; } /* Solicitada */
+        .tag-2 { background: #cce5ff; color: #004085; } /* Confirmada */
+        .tag-3 { background: #d4edda; color: #155724; } /* En Estancia */
+        .tag-4 { background: #d6d8d9; color: #383d41; } /* Finalizada */
+        .tag-5, .tag-6 { background: #f8d7da; color: #721c24; } /* Cancelada */
+
+        .btn-action { padding: 5px 10px; border-radius: 4px; text-decoration: none; font-size: 0.9em; margin-right: 5px; display: inline-block; }
+        .btn-checkin { background-color: #28a745; color: white; }
+        .btn-checkout { background-color: #ffc107; color: #333; font-weight: bold; }
+        .btn-view { background-color: #6c757d; color: white; }
+        
+        .alert { padding: 15px; margin-bottom: 20px; border: 1px solid transparent; border-radius: 4px; }
+        .alert-danger { color: #721c24; background-color: #f8d7da; border-color: #f5c6cb; }
+        .alert-success { color: #155724; background-color: #d4edda; border-color: #c3e6cb; }
+    </style>
+</head>
+<body>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <div class="header">
+        <a href="{{ url_for('dashboard_empleado') }}" class="btn-back">← Volver al Dashboard</a>
+        <a href="{{ url_for('empleado_nueva_reserva') }}" class="btn-new">＋ Nueva Reservación</a>
+    </div>
+
+    <h2>📅 Bitácora de Reservas</h2>
+    
+    {% if modo_veterinario %}
+        <div style="background:#e7f1ff; color:#004085; padding:10px; border-radius:5px; margin-bottom:15px; border:1px solid #b8daff;">
+            <strong>🩺 Modo Veterinario:</strong> Mostrando solo mascotas pendientes de revisión de ingreso.
+            <a href="{{ url_for('empleado_reservas') }}" style="float:right; text-decoration:none; color:#004085;">✖ Ver todo</a>
+        </div>
+    {% endif %}
+
+    <form class="search-container" method="GET" action="{{ url_for('empleado_reservas') }}">
+        <div class="form-group" style="flex: 2;">
+            <label>Buscar (Folio, Cliente o Mascota):</label>
+            <input type="text" name="q" class="form-control" placeholder="Ej. Juan, Firulais, 105..." value="{{ busqueda }}">
+        </div>
+        <div class="form-group">
+            <label>Filtrar por Estado:</label>
+            <select name="status" class="form-control">
+                <option value="">-- Activas (Por defecto) --</option>
+                {% for est in cat_estados %}
+                    <option value="{{ est['id_estado_reservacion'] }}" 
+                        {% if filtro_estado == est['id_estado_reservacion']|string %}selected{% endif %}>
+                        {{ est['nombre_estado_reservacion'] }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn-search">🔍 Filtrar</button>
+        {% if busqueda or filtro_estado %}
+            <a href="{{ url_for('empleado_reservas') }}" class="btn-clear">✖ Limpiar Filtros</a>
+        {% endif %}
+    </form>
+    
+    <table>
+        <thead>
+            <tr>
+                <th>Folio</th>
+                <th>Llegada</th>
+                <th>Salida</th>
+                <th>Cliente</th>
+                <th>Mascota</th>
+                <th>Habitación</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in reservas %}
+            <tr>
+                <td><strong>#{{ r.id_reservacion }}</strong></td>
+                <td>{{ r.fecha_checkin }}</td>
+                <td>{{ r.fecha_checkout }}</td>
+                <td>{{ r.nombre_completo_dueno }}</td>
+                <td>{{ r.nombremasc }} <small>({{ r.nombre_especie }})</small></td>
+                <td>{{ r.numero_habitacion }}</td>
+                <td>
+                    <span class="tag tag-{{ r.estado_reservacionid_estado_reservacion }}">
+                        {{ r.nombre_estado_reservacion }}
+                    </span>
+                </td>
+                <td>
+                    <a href="{{ url_for('editar_reserva', id_reservacion=r.id_reservacion) }}" class="btn-action btn-view" title="Ver Detalle">👁</a>
+
+                    {% if r.estado_reservacionid_estado_reservacion in [1, 2] %}
+                        <a href="{{ url_for('empleado_checkin', id_reservacion=r.id_reservacion) }}" class="btn-action btn-checkin">
+                            ✅ Entrada
+                        </a>
+                    {% elif r.estado_reservacionid_estado_reservacion == 3 %}
+                        <a href="{{ url_for('empleado_checkout', id_reservacion=r.id_reservacion) }}" class="btn-action btn-checkout">
+                            👋 Salida
+                        </a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="8" style="text-align:center; padding: 30px; color: #777;">
+                    {% if busqueda or filtro_estado %}
+                        No se encontraron resultados.
+                    {% else %}
+                        No hay reservas activas.
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+</body>
+</html>

@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Registro de Nuevo Cliente</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #e9ecef; display: flex; justify-content: center; padding: 20px; }
+        .card { background: white; padding: 2rem; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 100%; max-width: 650px; }
+        h2 { text-align: center; color: #333; margin-bottom: 20px; }
+        h3 { color: #007bff; border-bottom: 2px solid #007bff; padding-bottom: 5px; margin-top: 30px; font-size: 1.1em;}
+        label { display: block; margin-top: 10px; font-weight: bold; color: #555; font-size: 0.9em; }
+        input, select { width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+        button.btn-submit { width: 100%; padding: 12px; background-color: #28a745; color: white; border: none; border-radius: 5px; margin-top: 30px; font-size: 16px; cursor: pointer; transition: 0.3s; }
+        button.btn-submit:hover { background-color: #218838; }
+        .btn-small { background-color: #6c757d; color: white; border: none; padding: 5px 10px; font-size: 0.8em; border-radius: 4px; cursor: pointer; margin-left: 5px; }
+        .row { display: flex; gap: 10px; }
+        .col { flex: 1; }
+        .readonly-field { background-color: #f0f0f0; color: #777; }
+        .link { text-align: center; margin-top: 15px; display: block; color: #007bff; text-decoration: none; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>Crear Cuenta</h2>
+    
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div style="padding: 10px; background-color: #d1ecf1; color: #0c5460; border-radius: 5px; margin-bottom: 10px;">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <form action="/registro_cliente" method="POST" enctype="multipart/form-data">
+        
+        <h3>1. Datos de Cuenta</h3>
+        <div class="row">
+            <div class="col">
+                <label>Correo (Usuario):</label>
+                <input type="email" name="email" required>
+            </div>
+            <div class="col">
+                <label>Contraseña:</label>
+                <input type="password" name="password" required>
+            </div>
+        </div>
+
+        <h3>2. Datos Personales</h3>
+        <label>Nombre(s):</label>
+        <input type="text" name="nombre" required>
+
+        <div class="row">
+            <div class="col">
+                <label>1er Apellido:</label>
+                <input type="text" name="apellido1" required>
+            </div>
+            <div class="col">
+                <label>2do Apellido:</label>
+                <input type="text" name="apellido2">
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col">
+                <label>Fecha Nacimiento:</label>
+                <input type="date" name="fecha_nac" required>
+            </div>
+            <div class="col">
+                <label>Sexo:</label>
+                <select name="sexo_id" required>
+                    <option value="" disabled selected>Selecciona</option>
+                    <option value="1">Masculino</option>
+                    <option value="2">Femenino</option>
+                    <option value="3">No Binario</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="row">
+             <div class="col">
+                <label>Teléfonos:</label>
+                <div id="telefonos_container">
+                    <div style="display: flex; gap: 5px; margin-bottom: 5px;">
+                        <input type="tel" name="telefono[]" placeholder="Ej. 5512345678" required>
+                        <button type="button" class="btn-small" onclick="agregarTelefono()">＋</button>
+                    </div>
+                </div>
+             </div>
+             <div class="col">
+                <label>Foto Perfil (Opcional):</label>
+                <input type="file" name="foto_perfil" accept="image/*">
+             </div>
+        </div>
+
+        <h3>3. Dirección Física</h3>
+        <div class="row">
+            <div class="col">
+                <label>Alias (Ej. Casa):</label>
+                <input type="text" name="alias_direccion" required>
+            </div>
+            <div class="col">
+                <label>Código Postal:</label>
+                <input type="text" id="cp_input" name="codigo_postal" maxlength="5" onchange="buscarCP()" required>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col"><input type="text" id="estado" class="readonly-field" readonly></div>
+            <div class="col"><input type="text" id="municipio" class="readonly-field" readonly></div>
+        </div>
+        <label>Colonia:</label>
+        <select id="asentamiento_select" name="id_asentamiento" required><option value="">Escribe CP...</option></select>
+        
+        <div class="row">
+            <div class="col"><label>Calle:</label><input type="text" name="calle" required></div>
+            <div class="col"><label>Num Ext:</label><input type="text" name="num_ext" required></div>
+            <div class="col"><label>Num Int:</label><input type="text" name="num_int"></div>
+        </div>
+        <input type="text" name="referencias" placeholder="Referencias de ubicación">
+
+        <h3>4. Contacto de Emergencia</h3>
+        <div class="row">
+            <div class="col"><input type="text" name="em_nombre" placeholder="Nombre" required></div>
+            <div class="col"><input type="text" name="em_apellido" placeholder="Apellido" required></div>
+        </div>
+        <div class="row">
+            <div class="col"><input type="tel" name="em_telefono" placeholder="Teléfono" required></div>
+            <div class="col"><input type="text" name="em_parentesco" placeholder="Parentesco" required></div>
+        </div>
+
+        <h3>5. Datos de Facturación (Opcional)</h3>
+        <p style="font-size: 0.8em; color: #666;">Llena esto solo si requieres factura.</p>
+        
+        <label>RFC:</label>
+        <input type="text" name="rfc_fact" placeholder="Ej. XAXX010101000" style="text-transform: uppercase;">
+
+        <label>Razón Social / Nombre Fiscal:</label>
+        <input type="text" name="razon_social" placeholder="Como aparece en la Constancia">
+
+        <label>
+            CP Fiscal: 
+            <button type="button" class="btn-small" onclick="copiarCP()">Usar CP de Dirección</button>
+        </label>
+        <input type="text" name="cp_fiscal" id="cp_fiscal">
+
+        <label>Régimen Fiscal:</label>
+        <select name="regimen_fiscal" id="regimen_select" onchange="cargarUsosCFDI()">
+            <option value="" selected>Selecciona primero el Régimen</option>
+            {% for reg in regimenes %}
+                <option value="{{ reg[0] }}">{{ reg[0] }} - {{ reg[1] }}</option>
+            {% endfor %}
+        </select>
+
+        <label>Uso de CFDI (Sugerido):</label>
+        <select name="uso_cfdi" id="uso_cfdi_select">
+            <option value="">Selecciona Régimen primero</option>
+        </select>
+
+        <div style="margin-top: 20px;">
+            <input type="checkbox" name="permite_fotos" style="width: auto;">
+            <span style="font-size: 0.9em; color: #666;">Permitir fotos de mis mascotas</span>
+        </div>
+
+        <button type="submit" class="btn-submit">Registrarme</button>
+    </form>
+    
+    <a href="/login" class="link">¿Ya tienes cuenta? Iniciar Sesión</a>
+</div>
+
+<script>
+    function agregarTelefono() {
+        let container = document.getElementById('telefonos_container');
+        let div = document.createElement('div');
+        div.style = "display: flex; gap: 5px; margin-bottom: 5px;";
+        div.innerHTML = `
+            <input type="tel" name="telefono[]" placeholder="Otro teléfono">
+            <button type="button" class="btn-small" style="background-color:#dc3545;" onclick="this.parentElement.remove()">－</button>
+        `;
+        container.appendChild(div);
+    }
+
+    //Buscar CODIGO POSTAL
+    function buscarCP() {
+        var cp = document.getElementById("cp_input").value;
+        var select = document.getElementById("asentamiento_select");
+        var inputEstado = document.getElementById("estado");
+        var inputMunicipio = document.getElementById("municipio");
+
+        if(cp.length === 5) {
+            fetch('/api/buscar_cp/' + cp)
+                .then(response => response.json())
+                .then(data => {
+                    select.innerHTML = "";
+                    if (data.length > 0) {
+                        inputEstado.value = data[0].estado;
+                        inputMunicipio.value = data[0].municipio;
+                        data.forEach(item => {
+                            var option = document.createElement("option");
+                            option.value = item.id;
+                            option.text = item.asentamiento;
+                            select.appendChild(option);
+                        });
+                    } else {
+                        alert("Código postal no encontrado.");
+                        inputEstado.value = "";
+                        inputMunicipio.value = "";
+                    }
+                });
+        }
+    }
+
+    // COPIAR CODIGO POSTAL
+    function copiarCP() {
+        var cpFisico = document.getElementById("cp_input").value;
+        document.getElementById("cp_fiscal").value = cpFisico;
+    }
+
+    // Cargar Usos de CFDI 
+    function cargarUsosCFDI() {
+        var regimen = document.getElementById("regimen_select").value;
+        var usoSelect = document.getElementById("uso_cfdi_select");
+
+        if(regimen) {
+            usoSelect.innerHTML = "<option>Cargando...</option>";
+            
+            fetch('/api/usos_cfdi/' + regimen)
+                .then(response => response.json())
+                .then(data => {
+                    usoSelect.innerHTML = "";
+                    if (data.length > 0) {
+                        data.forEach(item => {
+                            var option = document.createElement("option");
+                            option.value = item.clave;
+                            option.text = item.clave + " - " + item.descripcion;
+                            usoSelect.appendChild(option);
+                        });
+                    } else {
+                        usoSelect.innerHTML = '<option value="">No hay usos disponibles</option>';
+                    }
+                });
+        } else {
+            usoSelect.innerHTML = '<option value="">Selecciona Régimen primero</option>';
+        }
+    }
+</script>
+
+</body>
+</html>
